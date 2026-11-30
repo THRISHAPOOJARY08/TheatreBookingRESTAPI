@@ -1,0 +1,333 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --terracotta: #C08C72;
+    --taupe: #C5A18D;
+    --cream: #FAF0E8;
+    --oat: #EDDED0;
+
+    /* Lighter variations derived from your original palette */
+    --page-bg: #FFFCF9;
+    --card-bg: #FFFEFD;
+    --soft-terracotta: #F7E9E1;
+    --soft-taupe: #F5EDE8;
+    --border: #F0E2D8;
+    --text-main: #55453D;
+    --text-muted: #998477;
+    --accent: #B9866C;
+}
+
+/* GLOBAL */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page-bg) !important;
+    color: var(--text-main) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+/* NAVBAR */
+.navbar {
+    background: var(--card-bg) !important;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+}
+
+.navbar-brand {
+    color: var(--accent) !important;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+}
+
+.navbar-text {
+    color: var(--text-muted) !important;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* DASHBOARD HEADER */
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px !important;
+}
+
+.dashboard-header h1 {
+    color: var(--text-main) !important;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin: 8px 0;
+}
+
+.dashboard-header p {
+    color: var(--text-muted) !important;
+    margin-bottom: 0;
+    font-size: 14px;
+}
+
+.dashboard-label {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+/* SUMMARY CARDS */
+.summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 23px 26px;
+    height: 100%;
+    box-shadow: 0 4px 18px rgba(192, 140, 114, 0.045);
+    position: relative;
+    overflow: hidden;
+}
+
+.summary-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--taupe);
+}
+
+.summary-card p {
+    color: var(--text-muted) !important;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.summary-card h2 {
+    color: var(--accent) !important;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin: 0;
+}
+
+/* CARDS / PANELS */
+.panel {
+    background: var(--card-bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 18px !important;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(192, 140, 114, 0.045);
+}
+
+.panel-heading {
+    background: var(--card-bg) !important;
+    padding: 19px 22px !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.panel-heading h5 {
+    color: var(--text-main) !important;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    margin: 0;
+}
+
+.panel-body {
+    background: var(--card-bg) !important;
+    padding: 22px !important;
+}
+
+/* LABELS */
+.form-label {
+    color: var(--text-main) !important;
+    font-weight: 600;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+/* INPUTS */
+.form-control,
+.form-select {
+    background: #FFFCF9 !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 11px !important;
+    padding: 11px 13px !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+}
+
+.form-control::placeholder {
+    color: #B5A195 !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background: white !important;
+    border-color: var(--taupe) !important;
+    box-shadow: 0 0 0 3px rgba(197, 161, 141, 0.12) !important;
+}
+
+small {
+    color: var(--text-muted) !important;
+    font-size: 11px;
+}
+
+/* BUTTONS */
+.btn {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    padding: 10px 15px !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Main button */
+.btn-primary {
+    background: var(--soft-terracotta) !important;
+    color: #95664F !important;
+    border: 1px solid #EAD2C3 !important;
+}
+
+.btn-primary:hover {
+    background: var(--terracotta) !important;
+    color: white !important;
+    border-color: var(--terracotta) !important;
+    transform: translateY(-1px);
+}
+
+/* Secondary button */
+.btn-secondary {
+    background: var(--soft-taupe) !important;
+    color: #8D7260 !important;
+    border: 1px solid var(--border) !important;
+}
+
+.btn-secondary:hover {
+    background: var(--oat) !important;
+    color: #785B4B !important;
+    transform: translateY(-1px);
+}
+
+/* Cancel button */
+.btn-danger {
+    background: #F8EAE4 !important;
+    color: #A16F58 !important;
+    border: 1px solid #EBD4C7 !important;
+}
+
+.btn-danger:hover {
+    background: var(--terracotta) !important;
+    color: white !important;
+}
+
+/* TABLE */
+.table {
+    margin-bottom: 0 !important;
+    font-size: 12px;
+}
+
+.table thead th {
+    background: #FAF5F1 !important;
+    color: #92796A !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-top: none !important;
+    padding: 14px 13px !important;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    background: var(--card-bg) !important;
+    color: var(--text-main) !important;
+    border-bottom: 1px solid #F5EDE8 !important;
+    padding: 14px 13px !important;
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.table tbody tr:hover td {
+    background: #FFFAF6 !important;
+}
+
+/* TABLE BUTTONS */
+.table .btn {
+    padding: 7px 10px !important;
+    font-size: 10px !important;
+}
+
+/* BADGE */
+.badge {
+    background: var(--soft-terracotta) !important;
+    color: #95664F !important;
+    border-radius: 20px !important;
+    padding: 6px 10px !important;
+    font-size: 10px;
+}
+
+/* ALERTS */
+.alert {
+    border-radius: 12px !important;
+    background: var(--cream) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border) !important;
+    font-size: 13px;
+}
+
+/* TABLE EMPTY STATE */
+.table td[colspan] {
+    color: var(--text-muted) !important;
+    padding: 30px !important;
+}
+
+/* SCROLL */
+.table-responsive {
+    border-radius: 0 0 18px 18px;
+}
+
+/* FOCUS ACCESSIBILITY */
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--taupe);
+    outline-offset: 2px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .dashboard-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .panel-body {
+        padding: 16px !important;
+    }
+
+    .summary-card {
+        padding: 19px;
+    }
+
+    .navbar-text {
+        display: none;
+    }
+
+    .dashboard-header h1 {
+        font-size: 26px;
+    }
+}
