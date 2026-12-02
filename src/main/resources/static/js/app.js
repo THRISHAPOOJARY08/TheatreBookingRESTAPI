@@ -1,252 +1,381 @@
 
 const API = "/api/v1/theatre-bookings";
 
-let currentBookings = [];
-
 const form = document.getElementById("bookingForm");
 const tableBody = document.getElementById("bookingTableBody");
-const showDateInput = document.getElementById("showDate");
-const showTimeSelect = document.getElementById("showTime");
-const customTimeContainer = document.getElementById("customTimeContainer");
-const customTimeInput = document.getElementById("customShowTime");
+const messageBox = document.getElementById("messageBox");
 
-// Today's date in YYYY-MM-DD format
+const bookingIDInput = document.getElementById("bookingID");
+const customerNameInput = document.getElementById("customerName");
+const movieNameInput = document.getElementById("movieName");
+const showDateInput = document.getElementById("showDate");
+const showTimeInput = document.getElementById("showTime");
+const customTimeInput = document.getElementById("customShowTime");
+const customTimeContainer = document.getElementById("customTimeContainer");
+const seatsBookedInput = document.getElementById("seatsBooked");
+
+const submitButton = document.getElementById("submitButton");
+const cancelEditButton = document.getElementById("cancelEditButton");
+
+let bookings = [];
+
 function getToday() {
     const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
 }
 
-// Prevent selection of past dates
 showDateInput.min = getToday();
 
-showTimeSelect.addEventListener("change", () => {
-    const isCustom = showTimeSelect.value === "CUSTOM";
-
-    customTimeContainer.style.display = isCustom ? "block" : "none";
-    customTimeInput.required = isCustom;
-
-    if (!isCustom) customTimeInput.value = "";
-});
-
-function getSelectedTime() {
-    return showTimeSelect.value === "CUSTOM"
-        ? customTimeInput.value.trim()
-        : showTimeSelect.value;
-}
-
 function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
-        "'": "&#39;"
-    }[char]));
+        "'": "&#039;"
+    })[character]);
 }
 
 function showMessage(message, type = "success") {
-    document.getElementById("messageBox").innerHTML = `
-        <div class="alert alert-${type} alert-dismissible fade show">
+    messageBox.innerHTML = `
+        <div class="alert alert-${type}" role="alert">
             ${escapeHTML(message)}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>`;
+        </div>
+    `;
+
+    window.setTimeout(() => {
+        messageBox.innerHTML = "";
+    }, 4500);
 }
 
-async function handleResponse(response) {
-    if (response.status === 204) return null;
+async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...options.headers
+        }
+    });
 
     const text = await response.text();
     let data = null;
 
-    try {
-        data = text ? JSON.parse(text) : null;
-    } catch {
-        data = text;
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = text;
+        }
     }
 
     if (!response.ok) {
-        throw new Error(typeof data === "string" ? data :
-            data?.message || data?.error || "Request failed");
+        const errorMessage =
+            data?.message ||
+            data?.error ||
+            (typeof data === "string" ? data : null) ||
+            `Request failed with status ${response.status}`;
+
+        throw new Error(errorMessage);
     }
 
     return data;
 }
 
-function displayBookings(bookings) {
-    currentBookings = Array.isArray(bookings) ? bookings : [];
-
-    document.getElementById("totalBookings").textContent = currentBookings.length;
-
-    document.getElementById("totalSeats").textContent =
-        currentBookings.reduce((total, b) => total + Number(b.seatsBooked || 0), 0);
-
-    if (!currentBookings.length) {
-        tableBody.innerHTML = `
-            <tr><td colspan="8" class="text-center py-4">No bookings found.</td></tr>`;
-        return;
+function getSelectedTime() {
+    if (showTimeInput.value === "CUSTOM") {
+        return customTimeInput.value.trim().toUpperCase();
     }
 
-    tableBody.innerHTML = currentBookings.map(b => `
-        <tr>
-            <td>${escapeHTML(b.bookingID)}</td>
-            <td>${escapeHTML(b.customerName)}</td>
-            <td>${escapeHTML(b.movieName)}</td>
-            <td>${escapeHTML(b.showDate)}</td>
-            <td>${escapeHTML(b.showTime)}</td>
-            <td>${escapeHTML(b.seatsBooked)}</td>
-            <td>₹${Number(b.totalAmount || 0).toFixed(2)}</td>
-            <td>
-                <div class="d-flex gap-1">
-                    <button class="btn btn-secondary btn-sm"
-                        onclick="editBooking(${Number(b.bookingID)})">Edit</button>
-                    <button class="btn btn-danger btn-sm"
-                        onclick="deleteBooking(${Number(b.bookingID)})">Cancel</button>
-                </div>
-            </td>
-        </tr>`).join("");
+    return showTimeInput.value;
 }
 
-// Read all bookings
+function validateCustomerName(name) {
+    return /^\p{L}[\p{L}\s.'-]*$/u.test(name.trim());
+}
+
+showTimeInput.addEventListener("change", () => {
+    const isCustom = showTimeInput.value === "CUSTOM";
+
+    customTimeContainer.hidden = !isCustom;
+    customTimeInput.required = isCustom;
+
+    if (!isCustom) {
+        customTimeInput.value = "";
+    }
+});
+
+function resetForm() {
+    form.reset();
+    bookingIDInput.value = "";
+
+    showDateInput.min = getToday();
+
+    customTimeContainer.hidden = true;
+    customTimeInput.required = false;
+
+    submitButton.textContent = "Save Booking";
+    document.getElementById("formHeading").textContent = "Create New Booking";
+
+    cancelEditButton.hidden = true;
+}
+
 async function loadBookings() {
+    tableBody.innerHTML = `
+        <tr>
+            <td colspan="8" class="text-center py-4">Loading bookings...</td>
+        </tr>
+    `;
+
     try {
-        const response = await fetch(API);
-        const data = await handleResponse(response);
+        const result = await apiRequest(API);
+        bookings = Array.isArray(result) ? result : [];
 
-        document.getElementById("tableHeading").textContent = "All bookings";
-        document.getElementById("viewBadge").textContent = "All";
-
-        displayBookings(data);
-    } catch (e) {
-        showMessage(e.message, "danger");
+        displayBookings(bookings);
+        updateStatistics(bookings);
+    } catch (error) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center text-danger py-4">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>
+        `;
+        showMessage(error.message, "danger");
     }
 }
 
-// Create or update booking
-form.addEventListener("submit", async function(e) {
-    e.preventDefault();
+function updateStatistics(data) {
+    document.getElementById("totalBookings").textContent = data.length;
 
-    const id = document.getElementById("bookingID").value;
-    const date = showDateInput.value;
-    const time = getSelectedTime();
+    const seats = data.reduce(
+        (total, booking) => total + Number(booking.seatsBooked || 0), 0
+    );
 
-    if (date < getToday()) {
-        showMessage("Past dates cannot be booked.", "warning");
+    document.getElementById("totalSeats").textContent = seats;
+}
+
+function displayBookings(data) {
+    if (!data.length) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="8">
+                    <div class="empty-state">
+                        <strong>No bookings found</strong>
+                        Create your first theatre booking using the form above.
+                    </div>
+                </td>
+            </tr>
+        `;
         return;
     }
 
-    if (showTimeSelect.value === "CUSTOM" &&
-        !/^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/.test(time)) {
-        showMessage("Enter a valid time, for example 02:30 PM.", "warning");
+    tableBody.innerHTML = data.map(booking => `
+        <tr>
+            <td>#${escapeHTML(booking.bookingID)}</td>
+            <td>${escapeHTML(booking.customerName)}</td>
+            <td>${escapeHTML(booking.movieName)}</td>
+            <td>${escapeHTML(booking.showDate)}</td>
+            <td>${escapeHTML(booking.showTime)}</td>
+            <td>${escapeHTML(booking.seatsBooked)}</td>
+            <td>${formatAmount(booking.totalAmount)}</td>
+            <td>
+                <button class="btn btn-outline-primary"
+                    data-action="edit"
+                    data-id="${escapeHTML(booking.bookingID)}">
+                    Edit
+                </button>
+                <button class="btn btn-danger"
+                    data-action="delete"
+                    data-id="${escapeHTML(booking.bookingID)}">
+                    Delete
+                </button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+function formatAmount(amount) {
+    if (amount === null || amount === undefined) {
+        return "—";
+    }
+
+    const number = Number(amount);
+
+    return Number.isFinite(number)
+        ? "₹" + number.toFixed(2)
+        : escapeHTML(amount);
+}
+
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const customerName = customerNameInput.value.trim();
+    const movieName = movieNameInput.value.trim();
+    const showDate = showDateInput.value;
+    const showTime = getSelectedTime();
+    const seatsBooked = Number(seatsBookedInput.value);
+
+    if (!validateCustomerName(customerName)) {
+        showMessage(
+            "Customer name must contain letters only. Numbers are not allowed.",
+            "danger"
+        );
+        customerNameInput.focus();
         return;
     }
 
-    if (!time) {
-        showMessage("Please select a show time.", "warning");
+    if (!movieName) {
+        showMessage("Movie name is required.", "danger");
+        return;
+    }
+
+    if (!showDate || showDate < getToday()) {
+        showMessage("Past show dates are not allowed.", "danger");
+        showDateInput.focus();
+        return;
+    }
+
+    if (!showTimeInput.value) {
+        showMessage("Please select a show time.", "danger");
+        return;
+    }
+
+    if (showTimeInput.value === "CUSTOM" &&
+        !/^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/.test(showTime)) {
+        showMessage("Enter custom time in the format 02:30 PM.", "danger");
+        customTimeInput.focus();
+        return;
+    }
+
+    if (!Number.isInteger(seatsBooked) || seatsBooked < 1) {
+        showMessage("Please book at least one seat.", "danger");
+        seatsBookedInput.focus();
         return;
     }
 
     const booking = {
-        customerName: document.getElementById("customerName").value.trim(),
-        movieName: document.getElementById("movieName").value.trim(),
-        showDate: date,
-        showTime: time,
-        seatsBooked: Number(document.getElementById("seatsBooked").value)
+        customerName,
+        movieName,
+        showDate,
+        showTime,
+        seatsBooked
     };
 
-    if (booking.seatsBooked < 1) {
-        showMessage("Seats booked must be at least 1.", "warning");
-        return;
-    }
+    const id = bookingIDInput.value;
+    const isEditing = Boolean(id);
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Saving...";
 
     try {
-        const response = await fetch(id ? `${API}/${id}` : API, {
-            method: id ? "PUT" : "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(booking)
-        });
+        if (isEditing) {
+            await apiRequest(`${API}/${encodeURIComponent(id)}`, {
+                method: "PUT",
+                body: JSON.stringify(booking)
+            });
 
-        await handleResponse(response);
+            showMessage("Booking updated successfully.");
+        } else {
+            await apiRequest(API, {
+                method: "POST",
+                body: JSON.stringify(booking)
+            });
 
-        showMessage(id ? "Booking updated successfully!" : "Booking created successfully!");
+            showMessage("Booking created successfully.");
+        }
 
         resetForm();
         await loadBookings();
-    } catch (e) {
-        showMessage(e.message, "danger");
+
+    } catch (error) {
+        showMessage(error.message, "danger");
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Save Booking";
     }
 });
 
-// Edit booking
-function editBooking(id) {
-    const b = currentBookings.find(item => Number(item.bookingID) === Number(id));
+async function editBooking(id) {
+    try {
+        const booking = await apiRequest(`${API}/${encodeURIComponent(id)}`);
 
-    if (!b) {
-        showMessage("Booking not found.", "danger");
+        bookingIDInput.value = booking.bookingID;
+        customerNameInput.value = booking.customerName;
+        movieNameInput.value = booking.movieName;
+        showDateInput.value = booking.showDate;
+        showTimeInput.value = booking.showTime;
+        seatsBookedInput.value = booking.seatsBooked;
+
+        if (!showTimeInput.value) {
+            showTimeInput.value = "CUSTOM";
+            customTimeContainer.hidden = false;
+            customTimeInput.required = true;
+            customTimeInput.value = booking.showTime;
+        } else {
+            customTimeContainer.hidden = true;
+            customTimeInput.required = false;
+        }
+
+        submitButton.textContent = "Update Booking";
+        document.getElementById("formHeading").textContent = "Update Booking";
+        cancelEditButton.hidden = false;
+
+        document.getElementById("bookingFormSection").scrollIntoView({
+            behavior: "smooth"
+        });
+
+    } catch (error) {
+        showMessage(error.message, "danger");
+    }
+}
+
+async function deleteBooking(id) {
+    if (!confirm("Are you sure you want to cancel this booking?")) {
         return;
     }
 
-    document.getElementById("bookingID").value = b.bookingID;
-    document.getElementById("customerName").value = b.customerName;
-    document.getElementById("movieName").value = b.movieName;
-    showDateInput.value = b.showDate;
-    document.getElementById("seatsBooked").value = b.seatsBooked;
-
-    const standardTimes = [
-        "09:00 AM", "11:00 AM", "01:00 PM",
-        "03:00 PM", "06:00 PM", "09:00 PM"
-    ];
-
-    if (standardTimes.includes(b.showTime)) {
-        showTimeSelect.value = b.showTime;
-        customTimeContainer.style.display = "none";
-        customTimeInput.required = false;
-    } else {
-        showTimeSelect.value = "CUSTOM";
-        customTimeContainer.style.display = "block";
-        customTimeInput.required = true;
-        customTimeInput.value = b.showTime;
-    }
-
-    document.getElementById("formHeading").textContent = "Update booking";
-    document.getElementById("submitButton").textContent = "Update Booking";
-    document.getElementById("cancelEditButton").style.display = "inline-block";
-
-    form.scrollIntoView({behavior: "smooth"});
-}
-
-// Delete booking
-async function deleteBooking(id) {
-    if (!confirm("Are you sure you want to cancel this booking?")) return;
-
     try {
-        const response = await fetch(`${API}/${id}`, {method: "DELETE"});
-        await handleResponse(response);
+        await apiRequest(`${API}/${encodeURIComponent(id)}`, {
+            method: "DELETE"
+        });
 
-        showMessage("Booking cancelled successfully!");
+        showMessage("Booking cancelled successfully.");
         await loadBookings();
-    } catch (e) {
-        showMessage(e.message, "danger");
+
+        if (bookingIDInput.value === String(id)) {
+            resetForm();
+        }
+
+    } catch (error) {
+        showMessage(error.message, "danger");
     }
 }
 
-// Reset form
-function resetForm() {
-    form.reset();
+tableBody.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
 
-    document.getElementById("bookingID").value = "";
-    document.getElementById("formHeading").textContent = "Create a booking";
-    document.getElementById("submitButton").textContent = "Add Booking";
-    document.getElementById("cancelEditButton").style.display = "none";
+    if (!button) return;
 
-    customTimeContainer.style.display = "none";
-    customTimeInput.required = false;
+    const id = button.dataset.id;
 
-    showDateInput.min = getToday();
-}
+    if (button.dataset.action === "edit") {
+        editBooking(id);
+    }
 
-// Open separate report page
-function openReports() {
-    window.open("/reports.html", "_blank");
-}
+    if (button.dataset.action === "delete") {
+        deleteBooking(id);
+    }
+});
+
+cancelEditButton.addEventListener("click", resetForm);
+
+document.getElementById("clearButton").addEventListener("click", () => {
+    window.setTimeout(resetForm, 0);
+});
+
+document.getElementById("refreshButton").addEventListener("click", loadBookings);
 
 loadBookings();
