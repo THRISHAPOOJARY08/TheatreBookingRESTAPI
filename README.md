@@ -1,26 +1,22 @@
 ## Application Screenshots
 
-### Home Page
-
-![Home Page](Screenshots/homepage.png)
-
+### 1. Home Page
+<img src="Screenshots/homepage.png" width="600" alt="Home Page">
 
 ### 2. Booking Page
-![Booking Page](Screenshots/Booking.png)
+<img src="Screenshots/Booking.png" width="600" alt="Booking Page">
 
 ### 3. All Booking Reports
-![All Reports](Screenshots/allReports.png)
+<img src="Screenshots/allReports.png" width="600" alt="All Booking Reports">
 
 ### 4. Find Booking by Customer
-![Find by Customer](Screenshots/findByCustomer.png)
+<img src="Screenshots/findByCustomer.png" width="600" alt="Find Booking by Customer">
 
 ### 5. Find Booking by Date
-![Find by Date](Screenshots/findByDate.png)
+<img src="Screenshots/findByDate.png" width="600" alt="Find Booking by Date">
 
 ### 6. Find Booking by Movie
-![Find by Movie](Screenshots/findByMovie.png)
-
-
+<img src="Screenshots/findByMovie.png" width="600" alt="Find Booking by Movie">
 
 
 
