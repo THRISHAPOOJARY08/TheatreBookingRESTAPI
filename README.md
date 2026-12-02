@@ -1,3 +1,30 @@
+## Application Screenshots
+
+### Home Page
+
+![Home Page](Screenshots/homepage.png)
+
+
+### 2. Booking Page
+![Booking Page](Screenshots/Booking.png)
+
+### 3. All Booking Reports
+![All Reports](Screenshots/allReports.png)
+
+### 4. Find Booking by Customer
+![Find by Customer](Screenshots/findByCustomer.png)
+
+### 5. Find Booking by Date
+![Find by Date](Screenshots/findByDate.png)
+
+### 6. Find Booking by Movie
+![Find by Movie](Screenshots/findByMovie.png)
+
+
+
+
+
+
 # Theatre Ticket Booking Management System
 
 Full-stack mini-project: Spring Boot REST API, Spring Data JPA, MySQL, Lombok, Validation, HTML5, Bootstrap 5 and Vanilla JavaScript.
