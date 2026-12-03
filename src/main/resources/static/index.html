@@ -88,6 +88,22 @@
                         <label for="movieName" class="form-label">Movie Name</label>
                         <input type="text" id="movieName" class="form-control"
                                placeholder="Enter movie name" maxlength="120" required>
+                         <select id="movieName" class="form-select" required>
+                            <option value="">Select moovie name</option>
+                            <option value="Paramathma">Paramathma</option>
+                            <option value="Dia">Dia</option>
+                            <option value="24">24</option>
+                            <option value="Devil">Devil</option>
+                            <option value="Ekkadikki">Ekkadikki</option>
+                            <option value="Remo">Remo</option>
+                            <option value="CUSTOM">Other / Custom Movie</option>
+                        </select>
+
+                        <div id="customTimeContainer" class="mt-2" hidden>
+                            <label for="customShowTime" class="form-label">Enter Custom Movie</label>
+                            <input type="text" id="customShowTime" class="form-control"
+                                   placeholder="movie">
+                        </div>
                     </div>
 
                     <div class="col-md-6">
