@@ -1,313 +1,663 @@
 
-const API = "/api/v1/theatre-bookings";
-
-const reportTableBody = document.getElementById("reportTableBody");
-const reportMessage = document.getElementById("reportMessage");
+const API_URL = "/api/v1/theatre-bookings";
 
 let allBookings = [];
-let currentResults = [];
+let currentReport = [];
 
-function getToday() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
 
-document.getElementById("reportDate").min = getToday();
+// Run when page loads
+document.addEventListener("DOMContentLoaded", function () {
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-}
+    loadBookings();
 
-function showReportMessage(message, type = "success") {
-    reportMessage.innerHTML = `
-        <div class="alert alert-${type}" role="alert">
-            ${escapeHTML(message)}
-        </div>
-    `;
+    document.getElementById("dateReportButton")
+        .addEventListener("click", filterByDate);
 
-    window.setTimeout(() => {
-        reportMessage.innerHTML = "";
-    }, 4500);
-}
+    document.getElementById("movieReportButton")
+        .addEventListener("click", filterByMovie);
 
-async function apiRequest(url) {
-    const response = await fetch(url);
-    const text = await response.text();
+    document.getElementById("customerReportButton")
+        .addEventListener("click", filterByCustomer);
 
-    let data = null;
+    document.getElementById("upcomingButton")
+        .addEventListener("click", showUpcomingBookings);
 
-    if (text) {
-        try {
-            data = JSON.parse(text);
-        } catch {
-            data = text;
-        }
-    }
+    document.getElementById("allButton")
+        .addEventListener("click", showAllBookings);
 
-    if (!response.ok) {
-        throw new Error(
-            data?.message ||
-            data?.error ||
-            `Request failed with status ${response.status}`
-        );
-    }
+    document.getElementById("downloadPdfBtn")
+        .addEventListener("click", downloadPDF);
 
-    return data;
-}
+});
 
-function formatAmount(amount) {
-    if (amount === null || amount === undefined) {
-        return "—";
-    }
 
-    const number = Number(amount);
+// Load all bookings from backend
+async function loadBookings() {
 
-    return Number.isFinite(number)
-        ? "₹" + number.toFixed(2)
-        : escapeHTML(amount);
-}
-
-function updateReportStatistics(data) {
-    document.getElementById("reportBookingCount").textContent = data.length;
-
-    const totalSeats = data.reduce(
-        (total, booking) => total + Number(booking.seatsBooked || 0), 0
-    );
-
-    document.getElementById("reportSeatCount").textContent = totalSeats;
-}
-
-function displayReport(data) {
-    currentResults = data;
-
-    updateReportStatistics(data);
-
-    if (!data.length) {
-        reportTableBody.innerHTML = `
-            <tr>
-                <td colspan="7">
-                    <div class="empty-state">
-                        <strong>No bookings found</strong>
-                        No records match the selected report.
-                    </div>
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    reportTableBody.innerHTML = data.map(booking => `
-        <tr>
-            <td>#${escapeHTML(booking.bookingID)}</td>
-            <td>${escapeHTML(booking.customerName)}</td>
-            <td>${escapeHTML(booking.movieName)}</td>
-            <td>${escapeHTML(booking.showDate)}</td>
-            <td>${escapeHTML(booking.showTime)}</td>
-            <td>${escapeHTML(booking.seatsBooked)}</td>
-            <td>${formatAmount(booking.totalAmount)}</td>
-        </tr>
-    `).join("");
-}
-
-function populateDropdowns(data) {
-    const upcoming = data.filter(
-        booking => booking.showDate >= getToday()
-    );
-
-    const movies = [...new Set(
-        upcoming.map(booking => booking.movieName).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b));
-
-    const customers = [...new Set(
-        upcoming.map(booking => booking.customerName).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b));
-
-    const movieSelect = document.getElementById("reportMovie");
-    const customerSelect = document.getElementById("reportCustomer");
-
-    movieSelect.innerHTML = '<option value="">Select movie</option>';
-    customerSelect.innerHTML = '<option value="">Select customer</option>';
-
-    movies.forEach(movie => {
-        const option = document.createElement("option");
-        option.value = movie;
-        option.textContent = movie;
-        movieSelect.appendChild(option);
-    });
-
-    customers.forEach(customer => {
-        const option = document.createElement("option");
-        option.value = customer;
-        option.textContent = customer;
-        customerSelect.appendChild(option);
-    });
-}
-
-function setReportHeading(heading, description) {
-    document.getElementById("reportHeading").textContent = heading;
-    document.getElementById("reportDescription").textContent = description;
-}
-
-async function loadAllBookings() {
-    reportTableBody.innerHTML = `
-        <tr><td colspan="7" class="text-center py-4">Loading...</td></tr>
-    `;
+    const tbody = document.getElementById("reportTableBody");
 
     try {
-        const result = await apiRequest(API);
-        allBookings = Array.isArray(result) ? result : [];
 
-        populateDropdowns(allBookings);
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve bookings.");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid booking data received.");
+        }
+
+        allBookings = data;
+
+        populateDropdowns();
+
         showUpcomingBookings();
 
     } catch (error) {
-        reportTableBody.innerHTML = `
+
+        console.error("Error loading bookings:", error);
+
+        tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center text-danger py-4">
-                    ${escapeHTML(error.message)}
+                <td colspan="7" class="text-center py-4 text-danger">
+                    Unable to load bookings. Please refresh the page.
                 </td>
             </tr>
         `;
-        showReportMessage(error.message, "danger");
+
+        showMessage(error.message, "danger");
+
     }
+
 }
 
-function showUpcomingBookings() {
-    const upcoming = allBookings.filter(
-        booking => booking.showDate >= getToday()
+
+// Populate Movie and Customer dropdowns
+function populateDropdowns() {
+
+    const movieDropdown = document.getElementById("reportMovie");
+
+    const customerDropdown = document.getElementById("reportCustomer");
+
+    const movies = [
+        ...new Set(
+            allBookings
+                .map(booking => booking.movieName)
+                .filter(Boolean)
+        )
+    ].sort();
+
+    const customers = [
+        ...new Set(
+            allBookings
+                .map(booking => booking.customerName)
+                .filter(Boolean)
+        )
+    ].sort();
+
+    movieDropdown.innerHTML =
+        '<option value="">Select movie</option>';
+
+    customerDropdown.innerHTML =
+        '<option value="">Select customer</option>';
+
+    movies.forEach(movie => {
+
+        const option = document.createElement("option");
+
+        option.value = movie;
+
+        option.textContent = movie;
+
+        movieDropdown.appendChild(option);
+
+    });
+
+    customers.forEach(customer => {
+
+        const option = document.createElement("option");
+
+        option.value = customer;
+
+        option.textContent = customer;
+
+        customerDropdown.appendChild(option);
+
+    });
+
+}
+
+
+// Search bookings by date
+function filterByDate() {
+
+    const selectedDate =
+        document.getElementById("reportDate").value;
+
+    if (!selectedDate) {
+
+        showMessage("Please select a show date.", "warning");
+
+        return;
+
+    }
+
+    const results = allBookings.filter(
+        booking => booking.showDate === selectedDate
     );
 
-    setReportHeading(
+    displayReport(
+        results,
+        "Bookings by Date",
+        "Reservations scheduled for " + formatDate(selectedDate)
+    );
+
+}
+
+
+// Search bookings by movie
+function filterByMovie() {
+
+    const selectedMovie =
+        document.getElementById("reportMovie").value;
+
+    if (!selectedMovie) {
+
+        showMessage("Please select a movie.", "warning");
+
+        return;
+
+    }
+
+    const results = allBookings.filter(
+        booking =>
+            booking.movieName?.toLowerCase() ===
+            selectedMovie.toLowerCase()
+    );
+
+    displayReport(
+        results,
+        "Bookings by Movie",
+        "Reservations for " + selectedMovie
+    );
+
+}
+
+
+// Search bookings by customer
+function filterByCustomer() {
+
+    const selectedCustomer =
+        document.getElementById("reportCustomer").value;
+
+    if (!selectedCustomer) {
+
+        showMessage("Please select a customer.", "warning");
+
+        return;
+
+    }
+
+    const results = allBookings.filter(
+        booking =>
+            booking.customerName?.toLowerCase() ===
+            selectedCustomer.toLowerCase()
+    );
+
+    displayReport(
+        results,
+        "Bookings by Customer",
+        "Reservations made by " + selectedCustomer
+    );
+
+}
+
+
+// Display upcoming bookings
+function showUpcomingBookings() {
+
+    const today = getTodayDate();
+
+    const results = allBookings.filter(
+        booking => booking.showDate >= today
+    );
+
+    displayReport(
+        results,
         "Upcoming Bookings",
         "Bookings scheduled for today and future dates."
     );
 
-    displayReport(upcoming);
 }
 
+
+// Display all bookings
 function showAllBookings() {
-    setReportHeading(
+
+    displayReport(
+        allBookings,
         "All Bookings",
-        "All booking records, including past bookings."
+        "Complete list of theatre reservations."
     );
 
-    displayReport(allBookings);
 }
 
-async function reportByDate() {
-    const date = document.getElementById("reportDate").value;
 
-    if (!date) {
-        showReportMessage("Please select a show date.", "danger");
-        return;
-    }
+// Display selected report
+function displayReport(bookings, heading, description) {
 
-    if (date < getToday()) {
-        showReportMessage("Past dates cannot be selected.", "danger");
-        return;
-    }
+    currentReport = [...bookings];
 
-    try {
-        const params = new URLSearchParams({ showDate: date });
+    document.getElementById("reportHeading").textContent = heading;
 
-        const result = await apiRequest(
-            `${API}/reports/date?${params.toString()}`
+    document.getElementById("reportDescription").textContent =
+        description;
+
+    document.getElementById("reportBookingCount").textContent =
+        bookings.length;
+
+    const totalSeats = bookings.reduce(
+        (total, booking) =>
+            total + Number(booking.seatsBooked || 0),
+        0
+    );
+
+    document.getElementById("reportSeatCount").textContent =
+        totalSeats;
+
+    const tbody = document.getElementById("reportTableBody");
+
+    tbody.innerHTML = "";
+
+    if (bookings.length === 0) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-4">
+                    No bookings found.
+                </td>
+            </tr>
+        `;
+
+        showMessage(
+            "No bookings found for the selected report.",
+            "info"
         );
 
-        setReportHeading(
-            "Date Report",
-            `Bookings scheduled for ${date}.`
-        );
+        return;
 
-        displayReport(Array.isArray(result) ? result : []);
-
-    } catch (error) {
-        showReportMessage(error.message, "danger");
     }
+
+    const sortedBookings = [...bookings].sort((a, b) => {
+
+        const dateComparison =
+            String(a.showDate).localeCompare(String(b.showDate));
+
+        if (dateComparison !== 0) {
+            return dateComparison;
+        }
+
+        return Number(a.bookingID) - Number(b.bookingID);
+
+    });
+
+    sortedBookings.forEach(booking => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+
+            booking.bookingID,
+
+            booking.customerName,
+
+            booking.movieName,
+
+            formatDate(booking.showDate),
+
+            booking.showTime,
+
+            booking.seatsBooked,
+
+            formatCurrency(booking.totalAmount)
+
+        ];
+
+        values.forEach(value => {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = value ?? "-";
+
+            row.appendChild(cell);
+
+        });
+
+        tbody.appendChild(row);
+
+    });
+
+    showMessage(
+        bookings.length + " booking(s) found.",
+        "success"
+    );
+
 }
 
-async function reportByMovie() {
-    const movie = document.getElementById("reportMovie").value;
 
-    if (!movie) {
-        showReportMessage("Please select a movie.", "danger");
-        return;
-    }
+// Format date as DD-MM-YYYY
+function formatDate(date) {
 
-    try {
-        const params = new URLSearchParams({ movieName: movie });
+    if (!date) return "-";
 
-        const result = await apiRequest(
-            `${API}/reports/movie?${params.toString()}`
-        );
+    const parts = String(date).split("-");
 
-        const upcoming = (Array.isArray(result) ? result : [])
-            .filter(booking => booking.showDate >= getToday());
+    if (parts.length !== 3) return date;
 
-        setReportHeading(
-            "Movie Report",
-            `Upcoming bookings for ${movie}.`
-        );
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
 
-        displayReport(upcoming);
-
-    } catch (error) {
-        showReportMessage(error.message, "danger");
-    }
 }
 
-async function reportByCustomer() {
-    const customer = document.getElementById("reportCustomer").value;
 
-    if (!customer) {
-        showReportMessage("Please select a customer.", "danger");
-        return;
-    }
+// Get today's date as YYYY-MM-DD
+function getTodayDate() {
 
-    try {
-        const params = new URLSearchParams({ customerName: customer });
+    const today = new Date();
 
-        const result = await apiRequest(
-            `${API}/reports/customer?${params.toString()}`
-        );
+    const year = today.getFullYear();
 
-        const upcoming = (Array.isArray(result) ? result : [])
-            .filter(booking => booking.showDate >= getToday());
+    const month = String(today.getMonth() + 1).padStart(2, "0");
 
-        setReportHeading(
-            "Customer Report",
-            `Upcoming bookings for ${customer}.`
-        );
+    const day = String(today.getDate()).padStart(2, "0");
 
-        displayReport(upcoming);
+    return `${year}-${month}-${day}`;
 
-    } catch (error) {
-        showReportMessage(error.message, "danger");
-    }
 }
 
-document.getElementById("dateReportButton")
-    .addEventListener("click", reportByDate);
 
-document.getElementById("movieReportButton")
-    .addEventListener("click", reportByMovie);
+// Website currency formatting
+function formatCurrency(amount) {
 
-document.getElementById("customerReportButton")
-    .addEventListener("click", reportByCustomer);
+    return "₹" + Number(amount || 0).toFixed(2);
 
-document.getElementById("upcomingButton")
-    .addEventListener("click", showUpcomingBookings);
+}
 
-document.getElementById("allButton")
-    .addEventListener("click", showAllBookings);
 
-loadAllBookings();
+// Display messages
+function showMessage(message, type) {
+
+    const messageBox = document.getElementById("reportMessage");
+
+    messageBox.innerHTML = "";
+
+    const alert = document.createElement("div");
+
+    alert.className = `alert alert-${type}`;
+
+    alert.textContent = message;
+
+    messageBox.appendChild(alert);
+
+}
+
+
+// Download formatted PDF
+function downloadPDF() {
+
+    // Check jsPDF
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+
+        alert("jsPDF library is not loaded. Please check the library files.");
+
+        return;
+
+    }
+
+    const { jsPDF } = window.jspdf;
+
+    // Check AutoTable
+    if (typeof jsPDF.API.autoTable !== "function") {
+
+        alert("PDF table library is not loaded. Please check the AutoTable file.");
+
+        return;
+
+    }
+
+    // Check report records
+    if (currentReport.length === 0) {
+
+        alert("There are no bookings available in this report to download.");
+
+        return;
+
+    }
+
+    // Create landscape A4 PDF
+    const doc = new jsPDF("landscape", "mm", "a4");
+
+    const heading =
+        document.getElementById("reportHeading").textContent.trim();
+
+    const description =
+        document.getElementById("reportDescription").textContent.trim();
+
+    const bookingCount =
+        document.getElementById("reportBookingCount").textContent;
+
+    const seatCount =
+        document.getElementById("reportSeatCount").textContent;
+
+
+    // CINÉBOOK heading
+    doc.setFont("helvetica", "bold");
+
+    doc.setFontSize(22);
+
+    doc.setTextColor(166, 93, 69);
+
+    doc.text("CINEBOOK", 148.5, 17, {
+        align: "center"
+    });
+
+
+    // Subtitle
+    doc.setFontSize(10);
+
+    doc.setFont("helvetica", "normal");
+
+    doc.setTextColor(90, 90, 90);
+
+    doc.text(
+        "THEATRE BOOKING MANAGEMENT SYSTEM",
+        148.5,
+        23,
+        { align: "center" }
+    );
+
+
+    // Report title
+    doc.setFont("helvetica", "bold");
+
+    doc.setFontSize(16);
+
+    doc.setTextColor(35, 35, 35);
+
+    doc.text(heading, 14, 36);
+
+
+    // Report description
+    doc.setFont("helvetica", "normal");
+
+    doc.setFontSize(9);
+
+    doc.setTextColor(90, 90, 90);
+
+    doc.text(description, 14, 43);
+
+
+    // Generated date
+    const generatedDate =
+        new Date().toLocaleDateString("en-IN");
+
+    doc.text(
+        "Generated on: " + generatedDate,
+        280,
+        43,
+        { align: "right" }
+    );
+
+
+    // Booking statistics
+    doc.setFont("helvetica", "bold");
+
+    doc.setFontSize(10);
+
+    doc.setTextColor(50, 50, 50);
+
+    doc.text(
+        "Bookings Found: " + bookingCount,
+        14,
+        54
+    );
+
+    doc.text(
+        "Seats Reserved: " + seatCount,
+        95,
+        54
+    );
+
+
+    // Prepare PDF table rows
+    const tableRows = currentReport.map(booking => [
+
+        booking.bookingID ?? "-",
+
+        booking.customerName ?? "-",
+
+        booking.movieName ?? "-",
+
+        formatDate(booking.showDate),
+
+        booking.showTime ?? "-",
+
+        booking.seatsBooked ?? 0,
+
+        // Rs. is used because standard Helvetica
+        // does not properly support the ₹ symbol.
+        "Rs." + Number(booking.totalAmount || 0).toFixed(2)
+
+    ]);
+
+
+    // Generate formatted PDF table
+    doc.autoTable({
+
+        head: [[
+
+            "Booking ID",
+            "Customer",
+            "Movie",
+            "Date",
+            "Time",
+            "Seats",
+            "Total Amount"
+
+        ]],
+
+        body: tableRows,
+
+        startY: 62,
+
+        theme: "grid",
+
+        styles: {
+
+            font: "helvetica",
+
+            fontSize: 9,
+
+            cellPadding: 3,
+
+            overflow: "linebreak",
+
+            textColor: [40, 40, 40],
+
+            lineColor: [210, 210, 210],
+
+            lineWidth: 0.2
+
+        },
+
+        headStyles: {
+
+            fillColor: [166, 93, 69],
+
+            textColor: [255, 255, 255],
+
+            fontStyle: "bold",
+
+            halign: "center"
+
+        },
+
+        alternateRowStyles: {
+
+            fillColor: [248, 245, 242]
+
+        },
+
+        margin: {
+
+            top: 12,
+
+            left: 14,
+
+            right: 14,
+
+            bottom: 18
+
+        },
+
+        didDrawPage: function () {
+
+            const pageNumber =
+                doc.internal.getNumberOfPages();
+
+            const pageHeight =
+                doc.internal.pageSize.getHeight();
+
+            const pageWidth =
+                doc.internal.pageSize.getWidth();
+
+            doc.setFontSize(8);
+
+            doc.setTextColor(120, 120, 120);
+
+            doc.text(
+                "CINEBOOK | Theatre Booking Management",
+                14,
+                pageHeight - 8
+            );
+
+            doc.text(
+                "Page " + pageNumber,
+                pageWidth - 14,
+                pageHeight - 8,
+                { align: "right" }
+            );
+
+        }
+
+    });
+
+
+    // Save PDF
+    const safeName = heading.replace(/[^a-z0-9]/gi, "_");
+
+    doc.save("CINEBOOK_" + safeName + ".pdf");
+
+}
