@@ -27,6 +27,11 @@ public class TheatreBooking {
     @Column(nullable = false)
     private Integer seatsBooked;
 
+    // Selected price of one ticket
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal ticketPrice;
+
+    // Total amount = ticket price × number of seats
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
@@ -79,6 +84,14 @@ public class TheatreBooking {
 
     public void setSeatsBooked(Integer seatsBooked) {
         this.seatsBooked = seatsBooked;
+    }
+
+    public BigDecimal getTicketPrice() {
+        return ticketPrice;
+    }
+
+    public void setTicketPrice(BigDecimal ticketPrice) {
+        this.ticketPrice = ticketPrice;
     }
 
     public BigDecimal getTotalAmount() {
