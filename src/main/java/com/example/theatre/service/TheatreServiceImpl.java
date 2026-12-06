@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -22,8 +23,14 @@ public class TheatreServiceImpl implements TheatreService {
     private final TheatreRepository repository;
     private final BookingIdLockRepository lockRepository;
 
-    private static final BigDecimal UNIT_PRICE =
-            new BigDecimal("200.00");
+    // Ticket prices allowed in the frontend dropdown.
+    private static final Set<BigDecimal> ALLOWED_TICKET_PRICES =
+            Set.of(
+                    new BigDecimal("150.00"),
+                    new BigDecimal("200.00"),
+                    new BigDecimal("250.00"),
+                    new BigDecimal("300.00")
+            );
 
     public TheatreServiceImpl(
             TheatreRepository repository,
@@ -36,12 +43,14 @@ public class TheatreServiceImpl implements TheatreService {
     @Override
     public TheatreBookingDTO addBooking(TheatreBookingDTO dto) {
 
-        // Lock ID allocation so simultaneous bookings
-        // cannot receive the same ID.
+        // Lock ID allocation to prevent duplicate IDs
+        // during simultaneous bookings.
         lockRepository.findByIdForUpdate(1)
                 .orElseThrow(() ->
                         new IllegalStateException(
                                 "Booking ID lock is not initialized"));
+
+        validateTicketPrice(dto.getTicketPrice());
 
         TheatreBooking booking = new TheatreBooking();
 
@@ -50,9 +59,11 @@ public class TheatreServiceImpl implements TheatreService {
 
         copyFields(dto, booking);
 
+        // Calculate total using the selected ticket price.
         booking.setTotalAmount(
-                UNIT_PRICE.multiply(
-                        BigDecimal.valueOf(dto.getSeatsBooked())
+                calculateTotal(
+                        booking.getTicketPrice(),
+                        booking.getSeatsBooked()
                 )
         );
 
@@ -104,13 +115,17 @@ public class TheatreServiceImpl implements TheatreService {
             Integer id,
             TheatreBookingDTO dto) {
 
+        validateTicketPrice(dto.getTicketPrice());
+
         TheatreBooking existing = findBooking(id);
 
         copyFields(dto, existing);
 
+        // Recalculate total when ticket price or seat count changes.
         existing.setTotalAmount(
-                UNIT_PRICE.multiply(
-                        BigDecimal.valueOf(dto.getSeatsBooked())
+                calculateTotal(
+                        existing.getTicketPrice(),
+                        existing.getSeatsBooked()
                 )
         );
 
@@ -170,10 +185,37 @@ public class TheatreServiceImpl implements TheatreService {
         booking.setCustomerName(dto.getCustomerName().trim());
         booking.setMovieName(dto.getMovieName().trim());
         booking.setShowDate(dto.getShowDate());
+
         booking.setShowTime(
                 dto.getShowTime().trim().toUpperCase()
         );
+
         booking.setSeatsBooked(dto.getSeatsBooked());
+
+        // Store the selected ticket price.
+        booking.setTicketPrice(dto.getTicketPrice());
+    }
+
+    private void validateTicketPrice(BigDecimal ticketPrice) {
+
+        if (ticketPrice == null ||
+                ALLOWED_TICKET_PRICES.stream()
+                        .noneMatch(price ->
+                                price.compareTo(ticketPrice) == 0)) {
+
+            throw new IllegalArgumentException(
+                    "Invalid ticket price. Select ₹150, ₹200, ₹250 or ₹300."
+            );
+        }
+    }
+
+    private BigDecimal calculateTotal(
+            BigDecimal ticketPrice,
+            Integer seatsBooked) {
+
+        return ticketPrice.multiply(
+                BigDecimal.valueOf(seatsBooked)
+        );
     }
 
     private TheatreBookingDTO toDTO(TheatreBooking booking) {
@@ -186,6 +228,8 @@ public class TheatreServiceImpl implements TheatreService {
         dto.setShowDate(booking.getShowDate());
         dto.setShowTime(booking.getShowTime());
         dto.setSeatsBooked(booking.getSeatsBooked());
+
+        dto.setTicketPrice(booking.getTicketPrice());
         dto.setTotalAmount(booking.getTotalAmount());
 
         return dto;
