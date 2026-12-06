@@ -3,6 +3,7 @@ package com.example.theatre.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -39,6 +40,9 @@ public class TheatreBookingDTO {
     @NotNull(message = "Seats booked is required")
     @Min(value = 1, message = "At least one seat must be booked")
     private Integer seatsBooked;
+
+    @NotNull(message = "Ticket price is required")
+    private BigDecimal ticketPrice;
 
     private BigDecimal totalAmount;
 
@@ -91,6 +95,14 @@ public class TheatreBookingDTO {
 
     public void setSeatsBooked(Integer seatsBooked) {
         this.seatsBooked = seatsBooked;
+    }
+
+    public BigDecimal getTicketPrice() {
+        return ticketPrice;
+    }
+
+    public void setTicketPrice(BigDecimal ticketPrice) {
+        this.ticketPrice = ticketPrice;
     }
 
     public BigDecimal getTotalAmount() {
