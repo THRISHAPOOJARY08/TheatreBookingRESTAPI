@@ -84,15 +84,15 @@
                     <div class="col-md-6">
                         <label for="customerName" class="form-label">Customer Name</label>
                         <input type="text" id="customerName" class="form-control"
-                               placeholder="Enter customer name" maxlength="100"
-                               pattern="[A-Za-z]+(?: [A-Za-z]+)*" required>
-                        <div class="form-text">
+       					placeholder="Enter customer name" maxlength="100" required>
+       					<div class="form-text">
                             Only English letters and spaces are allowed.
                         </div>
                     </div>
 
                     <div class="col-md-6">
                         <label for="movieName" class="form-label">Movie Name</label>
+
                         <select id="movieName" class="form-select" required>
                             <option value="">Select a movie</option>
                             <option value="Paramathma">Paramathma</option>
@@ -101,7 +101,22 @@
                             <option value="Devil">Devil</option>
                             <option value="Ekkadikki">Ekkadikki</option>
                             <option value="Remo">Remo</option>
+                            <option value="CUSTOM">Other / Add Custom Movie</option>
                         </select>
+
+                        <div id="customMovieContainer" class="mt-2" hidden>
+                            <label for="customMovieName" class="form-label">
+                                Enter Movie Name
+                            </label>
+
+                            <input
+                                type="text"
+                                id="customMovieName"
+                                class="form-control"
+                                placeholder="Enter your movie name"
+                                maxlength="100"
+                                autocomplete="off">
+                        </div>
                     </div>
 
                     <div class="col-md-6">
@@ -236,7 +251,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="/js/app.js?v=12"></script>
+<script src="/js/app.js?v=13"></script>
 
 </body>
 </html>
