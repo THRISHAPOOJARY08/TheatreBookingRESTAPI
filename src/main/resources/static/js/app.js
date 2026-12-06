@@ -13,7 +13,9 @@ const showTimeInput = document.getElementById("showTime");
 const customTimeInput = document.getElementById("customShowTime");
 const customTimeContainer = document.getElementById("customTimeContainer");
 const seatsBookedInput = document.getElementById("seatsBooked");
+const ticketPriceInput = document.getElementById("ticketPrice");
 
+const bookingSearchInput = document.getElementById("bookingSearch");
 const submitButton = document.getElementById("submitButton");
 const cancelEditButton = document.getElementById("cancelEditButton");
 
@@ -28,6 +30,27 @@ function getToday() {
 }
 
 showDateInput.min = getToday();
+
+// Allow only English letters and spaces in customer names.
+// This also removes invalid characters pasted into the field.
+customerNameInput.addEventListener("input", function () {
+    const original = this.value;
+    const cursor = this.selectionStart ?? original.length;
+
+    const cleaned = original
+        .replace(/[^A-Za-z ]/g, "")
+        .replace(/ {2,}/g, " ");
+
+    if (cleaned !== original) {
+        const removedBeforeCursor =
+            original.slice(0, cursor).replace(/[A-Za-z ]/g, "").length;
+
+        this.value = cleaned;
+
+        const newPosition = Math.max(0, cursor - removedBeforeCursor);
+        this.setSelectionRange(newPosition, newPosition);
+    }
+});
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -60,14 +83,14 @@ async function apiRequest(url, options = {}) {
         }
     });
 
-    const text = await response.text();
+    const responseText = await response.text();
     let data = null;
 
-    if (text) {
+    if (responseText) {
         try {
-            data = JSON.parse(text);
+            data = JSON.parse(responseText);
         } catch {
-            data = text;
+            data = responseText;
         }
     }
 
@@ -93,7 +116,7 @@ function getSelectedTime() {
 }
 
 function validateCustomerName(name) {
-    return /^\p{L}[\p{L}\s.'-]*$/u.test(name.trim());
+    return /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(name.trim());
 }
 
 showTimeInput.addEventListener("change", () => {
@@ -125,7 +148,7 @@ function resetForm() {
 async function loadBookings() {
     tableBody.innerHTML = `
         <tr>
-            <td colspan="8" class="text-center py-4">Loading bookings...</td>
+            <td colspan="9" class="text-center py-4">Loading bookings...</td>
         </tr>
     `;
 
@@ -133,16 +156,17 @@ async function loadBookings() {
         const result = await apiRequest(API);
         bookings = Array.isArray(result) ? result : [];
 
-        displayBookings(bookings);
+        displayBookings(getFilteredBookings());
         updateStatistics(bookings);
     } catch (error) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="text-center text-danger py-4">
+                <td colspan="9" class="text-center text-danger py-4">
                     ${escapeHTML(error.message)}
                 </td>
             </tr>
         `;
+
         showMessage(error.message, "danger");
     }
 }
@@ -151,20 +175,52 @@ function updateStatistics(data) {
     document.getElementById("totalBookings").textContent = data.length;
 
     const seats = data.reduce(
-        (total, booking) => total + Number(booking.seatsBooked || 0), 0
+        (total, booking) => total + Number(booking.seatsBooked || 0),
+        0
     );
 
     document.getElementById("totalSeats").textContent = seats;
+}
+
+function formatAmount(amount) {
+    if (amount === null || amount === undefined) {
+        return "—";
+    }
+
+    const number = Number(amount);
+
+    return Number.isFinite(number)
+        ? "₹" + number.toFixed(2)
+        : escapeHTML(amount);
+}
+
+// Search by booking ID, customer name or movie name.
+function getFilteredBookings() {
+    const searchText = bookingSearchInput.value.trim().toLowerCase();
+
+    if (!searchText) {
+        return bookings;
+    }
+
+    return bookings.filter(booking => {
+        const id = String(booking.bookingID ?? "").toLowerCase();
+        const customer = String(booking.customerName ?? "").toLowerCase();
+        const movie = String(booking.movieName ?? "").toLowerCase();
+
+        return id.includes(searchText) ||
+            customer.includes(searchText) ||
+            movie.includes(searchText);
+    });
 }
 
 function displayBookings(data) {
     if (!data.length) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8">
+                <td colspan="9">
                     <div class="empty-state">
                         <strong>No bookings found</strong>
-                        Create your first theatre booking using the form above.
+                        Try another booking ID, customer name or movie name.
                     </div>
                 </td>
             </tr>
@@ -180,6 +236,7 @@ function displayBookings(data) {
             <td>${escapeHTML(booking.showDate)}</td>
             <td>${escapeHTML(booking.showTime)}</td>
             <td>${escapeHTML(booking.seatsBooked)}</td>
+            <td>${formatAmount(booking.ticketPrice)}</td>
             <td>${formatAmount(booking.totalAmount)}</td>
             <td>
                 <button class="btn btn-outline-primary"
@@ -187,6 +244,7 @@ function displayBookings(data) {
                     data-id="${escapeHTML(booking.bookingID)}">
                     Edit
                 </button>
+
                 <button class="btn btn-danger"
                     data-action="delete"
                     data-id="${escapeHTML(booking.bookingID)}">
@@ -197,30 +255,20 @@ function displayBookings(data) {
     `).join("");
 }
 
-function formatAmount(amount) {
-    if (amount === null || amount === undefined) {
-        return "—";
-    }
-
-    const number = Number(amount);
-
-    return Number.isFinite(number)
-        ? "₹" + number.toFixed(2)
-        : escapeHTML(amount);
-}
-
+// Create or update booking.
 form.addEventListener("submit", async event => {
     event.preventDefault();
 
     const customerName = customerNameInput.value.trim();
-    const movieName = movieNameInput.value.trim();
+    const movieName = movieNameInput.value;
     const showDate = showDateInput.value;
     const showTime = getSelectedTime();
     const seatsBooked = Number(seatsBookedInput.value);
+    const ticketPrice = Number(ticketPriceInput.value);
 
     if (!validateCustomerName(customerName)) {
         showMessage(
-            "Customer name must contain letters only. Numbers are not allowed.",
+            "Customer name must contain English letters and spaces only.",
             "danger"
         );
         customerNameInput.focus();
@@ -228,7 +276,8 @@ form.addEventListener("submit", async event => {
     }
 
     if (!movieName) {
-        showMessage("Movie name is required.", "danger");
+        showMessage("Please select a movie.", "danger");
+        movieNameInput.focus();
         return;
     }
 
@@ -240,11 +289,13 @@ form.addEventListener("submit", async event => {
 
     if (!showTimeInput.value) {
         showMessage("Please select a show time.", "danger");
+        showTimeInput.focus();
         return;
     }
 
     if (showTimeInput.value === "CUSTOM" &&
         !/^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/.test(showTime)) {
+
         showMessage("Enter custom time in the format 02:30 PM.", "danger");
         customTimeInput.focus();
         return;
@@ -256,12 +307,19 @@ form.addEventListener("submit", async event => {
         return;
     }
 
+    if (![150, 200, 250, 300].includes(ticketPrice)) {
+        showMessage("Please select a valid ticket price.", "danger");
+        ticketPriceInput.focus();
+        return;
+    }
+
     const booking = {
         customerName,
         movieName,
         showDate,
         showTime,
-        seatsBooked
+        seatsBooked,
+        ticketPrice
     };
 
     const id = bookingIDInput.value;
@@ -294,10 +352,13 @@ form.addEventListener("submit", async event => {
         showMessage(error.message, "danger");
     } finally {
         submitButton.disabled = false;
-        submitButton.textContent = "Save Booking";
+        submitButton.textContent = bookingIDInput.value
+            ? "Update Booking"
+            : "Save Booking";
     }
 });
 
+// Load a booking into the form for editing.
 async function editBooking(id) {
     try {
         const booking = await apiRequest(`${API}/${encodeURIComponent(id)}`);
@@ -306,17 +367,28 @@ async function editBooking(id) {
         customerNameInput.value = booking.customerName;
         movieNameInput.value = booking.movieName;
         showDateInput.value = booking.showDate;
-        showTimeInput.value = booking.showTime;
         seatsBookedInput.value = booking.seatsBooked;
 
-        if (!showTimeInput.value) {
+        // Older records may not contain ticketPrice.
+        ticketPriceInput.value = booking.ticketPrice
+            ? String(Number(booking.ticketPrice))
+            : "";
+
+        const standardTimes = [
+            "09:00 AM", "11:00 AM", "01:00 PM",
+            "03:00 PM", "06:00 PM", "09:00 PM"
+        ];
+
+        if (standardTimes.includes(booking.showTime)) {
+            showTimeInput.value = booking.showTime;
+            customTimeContainer.hidden = true;
+            customTimeInput.required = false;
+            customTimeInput.value = "";
+        } else {
             showTimeInput.value = "CUSTOM";
             customTimeContainer.hidden = false;
             customTimeInput.required = true;
             customTimeInput.value = booking.showTime;
-        } else {
-            customTimeContainer.hidden = true;
-            customTimeInput.required = false;
         }
 
         submitButton.textContent = "Update Booking";
@@ -354,6 +426,7 @@ async function deleteBooking(id) {
     }
 }
 
+// Handle Edit and Delete buttons.
 tableBody.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
 
@@ -368,6 +441,16 @@ tableBody.addEventListener("click", event => {
     if (button.dataset.action === "delete") {
         deleteBooking(id);
     }
+});
+
+// Search updates the displayed records immediately.
+bookingSearchInput.addEventListener("input", () => {
+    displayBookings(getFilteredBookings());
+});
+
+document.getElementById("clearSearchButton").addEventListener("click", () => {
+    bookingSearchInput.value = "";
+    displayBookings(bookings);
 });
 
 cancelEditButton.addEventListener("click", resetForm);
