@@ -8,10 +8,14 @@ const messageBox = document.getElementById("messageBox");
 const bookingIDInput = document.getElementById("bookingID");
 const customerNameInput = document.getElementById("customerName");
 const movieNameInput = document.getElementById("movieName");
+const customMovieInput = document.getElementById("customMovieName");
+const customMovieContainer = document.getElementById("customMovieContainer");
+
 const showDateInput = document.getElementById("showDate");
 const showTimeInput = document.getElementById("showTime");
 const customTimeInput = document.getElementById("customShowTime");
 const customTimeContainer = document.getElementById("customTimeContainer");
+
 const seatsBookedInput = document.getElementById("seatsBooked");
 const ticketPriceInput = document.getElementById("ticketPrice");
 
@@ -19,39 +23,33 @@ const bookingSearchInput = document.getElementById("bookingSearch");
 const submitButton = document.getElementById("submitButton");
 const cancelEditButton = document.getElementById("cancelEditButton");
 
+const predefinedMovies = [
+    "Paramathma",
+    "Dia",
+    "24",
+    "Devil",
+    "Ekkadikki",
+    "Remo"
+];
+
 let bookings = [];
 
+
+// Today's date
 function getToday() {
     const now = new Date();
+
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const day = String(now.getDate()).padStart(2, "0");
+
     return `${year}-${month}-${day}`;
 }
 
 showDateInput.min = getToday();
 
-// Allow only English letters and spaces in customer names.
-// This also removes invalid characters pasted into the field.
-customerNameInput.addEventListener("input", function () {
-    const original = this.value;
-    const cursor = this.selectionStart ?? original.length;
 
-    const cleaned = original
-        .replace(/[^A-Za-z ]/g, "")
-        .replace(/ {2,}/g, " ");
-
-    if (cleaned !== original) {
-        const removedBeforeCursor =
-            original.slice(0, cursor).replace(/[A-Za-z ]/g, "").length;
-
-        this.value = cleaned;
-
-        const newPosition = Math.max(0, cursor - removedBeforeCursor);
-        this.setSelectionRange(newPosition, newPosition);
-    }
-});
-
+// Escape HTML characters
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -62,6 +60,8 @@ function escapeHTML(value) {
     })[character]);
 }
 
+
+// Display messages
 function showMessage(message, type = "success") {
     messageBox.innerHTML = `
         <div class="alert alert-${type}" role="alert">
@@ -74,6 +74,8 @@ function showMessage(message, type = "success") {
     }, 4500);
 }
 
+
+// API request handler
 async function apiRequest(url, options = {}) {
     const response = await fetch(url, {
         ...options,
@@ -84,6 +86,7 @@ async function apiRequest(url, options = {}) {
     });
 
     const responseText = await response.text();
+
     let data = null;
 
     if (responseText) {
@@ -107,6 +110,31 @@ async function apiRequest(url, options = {}) {
     return data;
 }
 
+
+// Get selected movie
+function getSelectedMovie() {
+    if (movieNameInput.value === "CUSTOM") {
+        return customMovieInput.value.trim();
+    }
+
+    return movieNameInput.value;
+}
+
+
+// Custom movie handling
+movieNameInput.addEventListener("change", function () {
+    const isCustom = this.value === "CUSTOM";
+
+    customMovieContainer.hidden = !isCustom;
+    customMovieInput.required = isCustom;
+
+    if (!isCustom) {
+        customMovieInput.value = "";
+    }
+});
+
+
+// Get selected show time
 function getSelectedTime() {
     if (showTimeInput.value === "CUSTOM") {
         return customTimeInput.value.trim().toUpperCase();
@@ -115,10 +143,14 @@ function getSelectedTime() {
     return showTimeInput.value;
 }
 
+
+// Validate customer name
 function validateCustomerName(name) {
     return /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(name.trim());
 }
 
+
+// Custom show time handling
 showTimeInput.addEventListener("change", () => {
     const isCustom = showTimeInput.value === "CUSTOM";
 
@@ -130,34 +162,50 @@ showTimeInput.addEventListener("change", () => {
     }
 });
 
+
+// Reset booking form
 function resetForm() {
     form.reset();
+
     bookingIDInput.value = "";
 
     showDateInput.min = getToday();
 
     customTimeContainer.hidden = true;
     customTimeInput.required = false;
+    customTimeInput.value = "";
+
+    customMovieContainer.hidden = true;
+    customMovieInput.required = false;
+    customMovieInput.value = "";
 
     submitButton.textContent = "Save Booking";
-    document.getElementById("formHeading").textContent = "Create New Booking";
+
+    document.getElementById("formHeading").textContent =
+        "Create New Booking";
 
     cancelEditButton.hidden = true;
 }
 
+
+// Load all bookings
 async function loadBookings() {
     tableBody.innerHTML = `
         <tr>
-            <td colspan="9" class="text-center py-4">Loading bookings...</td>
+            <td colspan="9" class="text-center py-4">
+                Loading bookings...
+            </td>
         </tr>
     `;
 
     try {
         const result = await apiRequest(API);
+
         bookings = Array.isArray(result) ? result : [];
 
         displayBookings(getFilteredBookings());
         updateStatistics(bookings);
+
     } catch (error) {
         tableBody.innerHTML = `
             <tr>
@@ -171,6 +219,8 @@ async function loadBookings() {
     }
 }
 
+
+// Update statistics
 function updateStatistics(data) {
     document.getElementById("totalBookings").textContent = data.length;
 
@@ -182,6 +232,8 @@ function updateStatistics(data) {
     document.getElementById("totalSeats").textContent = seats;
 }
 
+
+// Format currency
 function formatAmount(amount) {
     if (amount === null || amount === undefined) {
         return "—";
@@ -194,7 +246,8 @@ function formatAmount(amount) {
         : escapeHTML(amount);
 }
 
-// Search by booking ID, customer name or movie name.
+
+// Search bookings
 function getFilteredBookings() {
     const searchText = bookingSearchInput.value.trim().toLowerCase();
 
@@ -213,6 +266,8 @@ function getFilteredBookings() {
     });
 }
 
+
+// Display booking records
 function displayBookings(data) {
     if (!data.length) {
         tableBody.innerHTML = `
@@ -225,6 +280,7 @@ function displayBookings(data) {
                 </td>
             </tr>
         `;
+
         return;
     }
 
@@ -255,63 +311,104 @@ function displayBookings(data) {
     `).join("");
 }
 
-// Create or update booking.
+
+// Create or update booking
 form.addEventListener("submit", async event => {
     event.preventDefault();
 
     const customerName = customerNameInput.value.trim();
-    const movieName = movieNameInput.value;
+    const movieName = getSelectedMovie();
     const showDate = showDateInput.value;
     const showTime = getSelectedTime();
     const seatsBooked = Number(seatsBookedInput.value);
     const ticketPrice = Number(ticketPriceInput.value);
 
+
+    // Validate customer name
     if (!validateCustomerName(customerName)) {
         showMessage(
-            "Customer name must contain English letters and spaces only.",
+            "Customer name cannot contain numbers or special characters. Please enter a valid name.",
             "danger"
         );
+
         customerNameInput.focus();
         return;
     }
 
+
+    // Validate movie name
     if (!movieName) {
-        showMessage("Please select a movie.", "danger");
-        movieNameInput.focus();
+        showMessage(
+            "Please select or enter a movie name.",
+            "danger"
+        );
+
+        if (movieNameInput.value === "CUSTOM") {
+            customMovieInput.focus();
+        } else {
+            movieNameInput.focus();
+        }
+
         return;
     }
 
+    if (movieName.length > 100) {
+        showMessage(
+            "Movie name cannot exceed 100 characters.",
+            "danger"
+        );
+
+        customMovieInput.focus();
+        return;
+    }
+
+
+    // Validate show date
     if (!showDate || showDate < getToday()) {
         showMessage("Past show dates are not allowed.", "danger");
         showDateInput.focus();
         return;
     }
 
+
+    // Validate show time
     if (!showTimeInput.value) {
         showMessage("Please select a show time.", "danger");
         showTimeInput.focus();
         return;
     }
 
-    if (showTimeInput.value === "CUSTOM" &&
-        !/^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/.test(showTime)) {
 
-        showMessage("Enter custom time in the format 02:30 PM.", "danger");
+    // Validate custom show time
+    if (
+        showTimeInput.value === "CUSTOM" &&
+        !/^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/.test(showTime)
+    ) {
+        showMessage(
+            "Enter custom time in the format 02:30 PM.",
+            "danger"
+        );
+
         customTimeInput.focus();
         return;
     }
 
+
+    // Validate seats
     if (!Number.isInteger(seatsBooked) || seatsBooked < 1) {
         showMessage("Please book at least one seat.", "danger");
         seatsBookedInput.focus();
         return;
     }
 
+
+    // Validate ticket price
     if (![150, 200, 250, 300].includes(ticketPrice)) {
         showMessage("Please select a valid ticket price.", "danger");
         ticketPriceInput.focus();
         return;
     }
+
 
     const booking = {
         customerName,
@@ -336,6 +433,7 @@ form.addEventListener("submit", async event => {
             });
 
             showMessage("Booking updated successfully.");
+
         } else {
             await apiRequest(API, {
                 method: "POST",
@@ -350,49 +448,84 @@ form.addEventListener("submit", async event => {
 
     } catch (error) {
         showMessage(error.message, "danger");
+
     } finally {
         submitButton.disabled = false;
+
         submitButton.textContent = bookingIDInput.value
             ? "Update Booking"
             : "Save Booking";
     }
 });
 
-// Load a booking into the form for editing.
+
+// Edit booking
 async function editBooking(id) {
     try {
-        const booking = await apiRequest(`${API}/${encodeURIComponent(id)}`);
+        const booking = await apiRequest(
+            `${API}/${encodeURIComponent(id)}`
+        );
 
         bookingIDInput.value = booking.bookingID;
         customerNameInput.value = booking.customerName;
-        movieNameInput.value = booking.movieName;
+
+
+        // Restore predefined or custom movie
+        if (predefinedMovies.includes(booking.movieName)) {
+            movieNameInput.value = booking.movieName;
+
+            customMovieContainer.hidden = true;
+            customMovieInput.required = false;
+            customMovieInput.value = "";
+
+        } else {
+            movieNameInput.value = "CUSTOM";
+
+            customMovieContainer.hidden = false;
+            customMovieInput.required = true;
+            customMovieInput.value = booking.movieName;
+        }
+
+
         showDateInput.value = booking.showDate;
         seatsBookedInput.value = booking.seatsBooked;
 
-        // Older records may not contain ticketPrice.
         ticketPriceInput.value = booking.ticketPrice
             ? String(Number(booking.ticketPrice))
             : "";
 
+
+        // Restore standard or custom show time
         const standardTimes = [
-            "09:00 AM", "11:00 AM", "01:00 PM",
-            "03:00 PM", "06:00 PM", "09:00 PM"
+            "09:00 AM",
+            "11:00 AM",
+            "01:00 PM",
+            "03:00 PM",
+            "06:00 PM",
+            "09:00 PM"
         ];
 
         if (standardTimes.includes(booking.showTime)) {
             showTimeInput.value = booking.showTime;
+
             customTimeContainer.hidden = true;
             customTimeInput.required = false;
             customTimeInput.value = "";
+
         } else {
             showTimeInput.value = "CUSTOM";
+
             customTimeContainer.hidden = false;
             customTimeInput.required = true;
             customTimeInput.value = booking.showTime;
         }
 
+
         submitButton.textContent = "Update Booking";
-        document.getElementById("formHeading").textContent = "Update Booking";
+
+        document.getElementById("formHeading").textContent =
+            "Update Booking";
+
         cancelEditButton.hidden = false;
 
         document.getElementById("bookingFormSection").scrollIntoView({
@@ -404,6 +537,8 @@ async function editBooking(id) {
     }
 }
 
+
+// Delete booking
 async function deleteBooking(id) {
     if (!confirm("Are you sure you want to cancel this booking?")) {
         return;
@@ -415,6 +550,7 @@ async function deleteBooking(id) {
         });
 
         showMessage("Booking cancelled successfully.");
+
         await loadBookings();
 
         if (bookingIDInput.value === String(id)) {
@@ -426,7 +562,8 @@ async function deleteBooking(id) {
     }
 }
 
-// Handle Edit and Delete buttons.
+
+// Handle Edit and Delete buttons
 tableBody.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
 
@@ -443,22 +580,33 @@ tableBody.addEventListener("click", event => {
     }
 });
 
-// Search updates the displayed records immediately.
+
+// Search bookings
 bookingSearchInput.addEventListener("input", () => {
     displayBookings(getFilteredBookings());
 });
 
+
+// Clear search
 document.getElementById("clearSearchButton").addEventListener("click", () => {
     bookingSearchInput.value = "";
     displayBookings(bookings);
 });
 
+
+// Cancel editing
 cancelEditButton.addEventListener("click", resetForm);
 
+
+// Clear form
 document.getElementById("clearButton").addEventListener("click", () => {
     window.setTimeout(resetForm, 0);
 });
 
+
+// Refresh bookings
 document.getElementById("refreshButton").addEventListener("click", loadBookings);
 
+
+// Initial load
 loadBookings();
