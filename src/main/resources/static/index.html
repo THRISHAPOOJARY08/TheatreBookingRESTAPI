@@ -4,20 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theatre Booking Management</title>
+    <title>CINÉBOOK | Theatre Booking Management</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css?v=11">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css?v=12">
 </head>
 <body>
 
 <nav class="navbar navbar-expand-lg">
     <div class="container">
         <a class="navbar-brand" href="/">CINÉBOOK</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#navigation">
+
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
+
         <div class="collapse navbar-collapse" id="navigation">
             <div class="navbar-nav ms-auto">
                 <a class="nav-link active" href="/">Bookings</a>
@@ -33,9 +36,10 @@
         <div class="row align-items-center">
             <div class="col-lg-8">
                 <span class="hero-label">THEATRE MANAGEMENT SYSTEM</span>
-                
                 <p>Manage bookings, explore reservations and keep your theatre organised.</p>
-                <a href="#bookingFormSection" class="btn btn-light mt-2">Create a Booking</a>
+                <a href="#bookingFormSection" class="btn btn-light mt-2">
+                    Create a Booking
+                </a>
             </div>
             <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
                 <div class="hero-decoration">✦</div>
@@ -76,20 +80,21 @@
                 <input type="hidden" id="bookingID">
 
                 <div class="row g-3">
+
                     <div class="col-md-6">
                         <label for="customerName" class="form-label">Customer Name</label>
                         <input type="text" id="customerName" class="form-control"
                                placeholder="Enter customer name" maxlength="100"
-                               pattern="[\p{L}][\p{L}\s.'-]*" required>
-                        <div class="form-text">Use letters, spaces, hyphens or apostrophes. Numbers are not allowed.</div>
+                               pattern="[A-Za-z]+(?: [A-Za-z]+)*" required>
+                        <div class="form-text">
+                            Only English letters and spaces are allowed.
+                        </div>
                     </div>
 
-                    
                     <div class="col-md-6">
                         <label for="movieName" class="form-label">Movie Name</label>
-
                         <select id="movieName" class="form-select" required>
-                            <option value="">Select movie name</option>
+                            <option value="">Select a movie</option>
                             <option value="Paramathma">Paramathma</option>
                             <option value="Dia">Dia</option>
                             <option value="24">24</option>
@@ -98,7 +103,6 @@
                             <option value="Remo">Remo</option>
                         </select>
                     </div>
-
 
                     <div class="col-md-6">
                         <label for="showDate" class="form-label">Show Date</label>
@@ -119,7 +123,9 @@
                         </select>
 
                         <div id="customTimeContainer" class="mt-2" hidden>
-                            <label for="customShowTime" class="form-label">Enter Custom Time</label>
+                            <label for="customShowTime" class="form-label">
+                                Enter Custom Time
+                            </label>
                             <input type="text" id="customShowTime" class="form-control"
                                    placeholder="02:30 PM"
                                    pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$">
@@ -131,15 +137,30 @@
                         <input type="number" id="seatsBooked" class="form-control"
                                min="1" step="1" placeholder="Enter seats" required>
                     </div>
+
+                    <div class="col-md-6">
+                        <label for="ticketPrice" class="form-label">Ticket Price</label>
+                        <select id="ticketPrice" class="form-select" required>
+                            <option value="">Select ticket price</option>
+                            <option value="150">₹150</option>
+                            <option value="200">₹200</option>
+                            <option value="250">₹250</option>
+                            <option value="300">₹300</option>
+                        </select>
+                    </div>
+
                 </div>
 
                 <div class="form-actions mt-4">
                     <button type="submit" class="btn btn-primary" id="submitButton">
                         Save Booking
                     </button>
-                    <button type="button" class="btn btn-secondary" id="cancelEditButton" hidden>
+
+                    <button type="button" class="btn btn-secondary"
+                            id="cancelEditButton" hidden>
                         Cancel Edit
                     </button>
+
                     <button type="reset" class="btn btn-outline-primary" id="clearButton">
                         Clear Form
                     </button>
@@ -152,15 +173,35 @@
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h5 class="mb-1">Booking Records</h5>
-                <small>View and manage theatre reservations.</small>
+                <small>Search, view and manage theatre reservations.</small>
             </div>
             <div class="d-flex gap-2">
                 <a href="/reports.html" class="btn btn-primary">View Reports</a>
-                <button type="button" class="btn btn-secondary" id="refreshButton">Refresh</button>
+                <button type="button" class="btn btn-secondary" id="refreshButton">
+                    Refresh
+                </button>
             </div>
         </div>
 
         <div class="card-body">
+
+            <div class="mb-3">
+                <label for="bookingSearch" class="form-label">
+                    Search Booking
+                </label>
+                <div class="input-group">
+                    <input type="search" id="bookingSearch" class="form-control"
+                           placeholder="Search by booking ID, customer name or movie name">
+                    <button class="btn btn-outline-secondary" type="button"
+                            id="clearSearchButton">
+                        Clear
+                    </button>
+                </div>
+                <small class="form-text">
+                    Enter a booking ID, customer name or movie name to find a booking.
+                </small>
+            </div>
+
             <div class="table-responsive">
                 <table class="table">
                     <thead>
@@ -171,13 +212,16 @@
                             <th>Date</th>
                             <th>Time</th>
                             <th>Seats</th>
+                            <th>Ticket Price</th>
                             <th>Total Amount</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="bookingTableBody">
                         <tr>
-                            <td colspan="8" class="text-center py-4">Loading bookings...</td>
+                            <td colspan="9" class="text-center py-4">
+                                Loading bookings...
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -192,6 +236,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="/js/app.js?v=11"></script>
+<script src="/js/app.js?v=12"></script>
+
 </body>
 </html>
